@@ -43,10 +43,11 @@ jobs:
       - name: Calculate diff
         id: diff
         env:
+          APP_DIR: ${{ matrix.directory }}
           DIRECTORY: ${{ matrix.directory }}/envs/prod
         run: |
           kustomize build --enable-helm "$DIRECTORY" > /tmp/pr_run.yaml
-          git checkout origin/master -- "$DIRECTORY"
+          git checkout origin/master -- "$APP_DIR"
           kustomize build --enable-helm "$DIRECTORY" > /tmp/pr_base.yaml
 
           mkdir -p /tmp/artifact
