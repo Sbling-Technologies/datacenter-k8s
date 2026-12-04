@@ -21,7 +21,7 @@ spec:
         fsGroup: 82
       containers:
         - name: pelican-panel
-          image: ghcr.io/pelican/panel:v1.0.0-rc.3@sha256:68618885bb9cf49154c627863ba0bfc7308888ec87536aee7c8cbc2e4b0d929d
+          image: ghcr.io/pelican/panel:v1.0.0-rc.4@sha256:d29ba122d848b677785bf420da24c63eb7cf345faed8bd5f56e2769b7807d936
           ports:
             - containerPort: 80
               name: http
