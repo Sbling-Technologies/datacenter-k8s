@@ -35,7 +35,7 @@ repos:
       - id: actionlint
 
   - repo: https://github.com/renovatebot/pre-commit-hooks
-    rev: 39c9e7cbad423194612ce50ebb00bd43bec4b6e6 # frozen: 45.4.0
+    rev: 357c5ceb112461fcaf9a261859afd767f0a450b7 # frozen: 45.15.3
     hooks:
       - id: renovate-config-validator
         args: [--strict]
