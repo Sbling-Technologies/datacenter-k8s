@@ -8,13 +8,6 @@ Issues to fix, found by a ponytail audit.
       Dex lists `games.services.sbling.net`, the app runs on
       `games.dmz.sbling.net`. Change the redirect URI to
       `https://games.dmz.sbling.net/auth/oauth/callback/dex`.
-- [ ] **Traefik dashboard serves the default certificate**
-      (`infrastructure/traefik-system/values.yaml`). Add
-      `ingressRoute.dashboard.tls.secretName: traefik-k8s-services-sbling-net-prod-cert`.
-- [ ] **Traefik metric labels from client headers**
-      (`infrastructure/traefik-system/values.yaml`). Delete `headerLabels`
-      (unbounded Prometheus cardinality) and the copied example
-      `metricRelabelings` / `relabelings`.
 - [ ] **Postgres images never updated** (CNPG `imageName:`). Add a Renovate
       regex custom manager: `imageName: (?<depName>[^:\s]+):(?<currentValue>\S+)`
       with `datasourceTemplate: docker`.
