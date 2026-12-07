@@ -7,7 +7,8 @@ spec:
     traefikoidc:
       providerURL: https://dex.services.sbling.net
       clientID: longhorn
-      enablePKCE: true
+      clientSecret: urn:k8s:secret:oidc-middleware:CLIENT_SECRET
+      sessionEncryptionKey: urn:k8s:secret:oidc-session:password
       callbackURL: /oauth2/callback
       logLevel: error
       scopes:
@@ -17,3 +18,38 @@ spec:
         - groups
       allowedRolesAndGroups:
         - Sbling-Technologies:kubernetes-admins
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: oidc-middleware
+spec:
+  secretStoreRef:
+    name: bitwarden-secretsmanager
+    kind: ClusterSecretStore
+  data:
+    - secretKey: CLIENT_SECRET
+      remoteRef:
+        key: oidc/longhorn/client-secret
+---
+apiVersion: generators.external-secrets.io/v1alpha1
+kind: Password
+metadata:
+  name: oidc-session-key
+spec:
+  length: 32
+  encoding: hex
+---
+# Generated once: rotating it would log everyone out.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: oidc-session
+spec:
+  refreshPolicy: CreatedOnce
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: oidc-session-key

@@ -28,12 +28,12 @@ staticClients:
     redirectURIs:
       - https://traefik-k8s.services.sbling.net/oauth2/callback
     name: Traefik Dashboard
-    public: true
+    secretEnv: TRAEFIK_CLIENT_SECRET
   - id: longhorn
     redirectURIs:
       - https://longhorn.services.sbling.net/oauth2/callback
     name: Longhorn Dashboard
-    public: true
+    secretEnv: LONGHORN_CLIENT_SECRET
   - id: pelican
     redirectURIs:
       - https://games.services.sbling.net/auth/oauth/callback/dex
