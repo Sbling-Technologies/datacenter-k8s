@@ -70,6 +70,18 @@
       ],
       "depNameTemplate": "https://github.com/datreeio/CRDs-catalog",
       "datasourceTemplate": "git-refs"
+    },
+    {
+      "description": "k3s minor channel followed by system-upgrade-controller",
+      "customType": "regex",
+      "managerFilePatterns": ["/^infrastructure/system-upgrade/plans\\.yaml$/"],
+      "matchStrings": [
+        "channel: https://update\\.k3s\\.io/v1-release/channels/(?<currentValue>v\\d+\\.\\d+)"
+      ],
+      "depNameTemplate": "k3s-io/k3s",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^(?<version>v\\d+\\.\\d+)\\.\\d+\\+k3s\\d+$",
+      "versioningTemplate": "regex:^v(?<major>\\d+)\\.(?<minor>\\d+)$"
     }
   ],
   "packageRules": [
@@ -142,6 +154,11 @@
       "automergeSchedule": ["* 0-3 * * 1"],
       "platformAutomerge": false,
       "automergeStrategy": "squash"
+    },
+    {
+      "description": "k3s channel bumps upgrade the cluster: own PR, never batched with other infrastructure updates",
+      "matchPackageNames": ["k3s-io/k3s"],
+      "groupName": "k3s"
     }
   ]
 }
