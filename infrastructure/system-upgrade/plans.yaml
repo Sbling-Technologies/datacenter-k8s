@@ -15,7 +15,7 @@ spec:
           - "true"
   serviceAccountName: system-upgrade
   upgrade:
-    image: rancher/k3s-upgrade
+    image: rancher/k3s-upgrade@sha256:bacf86fdc3449d96afacc27d93fcacc08f68d0450b0cbdc9bc65bdaa70109bc2
   channel: https://update.k3s.io/v1-release/channels/v1.37
 ---
 # Agent plan
@@ -35,8 +35,8 @@ spec:
     args:
       - prepare
       - server-plan
-    image: rancher/k3s-upgrade
+    image: rancher/k3s-upgrade@sha256:bacf86fdc3449d96afacc27d93fcacc08f68d0450b0cbdc9bc65bdaa70109bc2
   serviceAccountName: system-upgrade
   upgrade:
-    image: rancher/k3s-upgrade
+    image: rancher/k3s-upgrade@sha256:bacf86fdc3449d96afacc27d93fcacc08f68d0450b0cbdc9bc65bdaa70109bc2
   channel: https://update.k3s.io/v1-release/channels/v1.37
