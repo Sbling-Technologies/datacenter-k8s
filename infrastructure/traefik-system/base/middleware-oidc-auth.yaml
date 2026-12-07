@@ -7,6 +7,7 @@ spec:
     traefikoidc:
       providerURL: https://dex.services.sbling.net
       clientID: traefik
+      clientAuthMethod: private_key_jwt
       enablePKCE: true
       callbackURL: /oauth2/callback
       logLevel: error

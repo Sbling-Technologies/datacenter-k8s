@@ -54,5 +54,8 @@ spec:
   ports:
     - name: http
       port: 80
+      targetPort: http
   selector:
     app.kubernetes.io/name: n8n
+    app.kubernetes.io/instance: n8n
+    app.kubernetes.io/component: main

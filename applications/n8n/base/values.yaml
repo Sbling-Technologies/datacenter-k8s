@@ -1,0 +1,51 @@
+queueMode:
+  enabled: true
+  workerReplicaCount: 2
+
+ingress:
+  enabled: true
+  className: cilium
+  annotations:
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/name: n8n
+    gethomepage.dev/description: Workflow automation platform
+    gethomepage.dev/group: Services
+    gethomepage.dev/icon: n8n
+    gethomepage.dev/pod-selector: ""
+  hosts:
+    - host: n8n.services.sbling.net
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - hosts:
+        - n8n.services.sbling.net
+
+webhook:
+  url: https://webhooks.sbling.net/n8n
+
+# see: https://docs.n8n.io/hosting/configuration/configuration-examples/isolation/
+env:
+  shared:
+    N8N_DIAGNOSTICS_ENABLED: "false"
+    N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
+    N8N_TEMPLATES_ENABLED: "false"
+    EXTERNAL_FRONTEND_HOOKS_URLS: ""
+    N8N_DIAGNOSTICS_CONFIG_FRONTEND: ""
+    N8N_DIAGNOSTICS_CONFIG_BACKEND: ""
+
+database:
+  type: postgresdb
+  host: n8n-db-rw
+  database: n8n
+  user: n8n
+  passwordSecret:
+    name: n8n-db-user
+    key: password
+
+redis:
+  enabled: true
+  host: redis
+
+secretRefs:
+  existingSecret: n8n-core-secrets
