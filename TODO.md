@@ -2,13 +2,6 @@
 
 Issues to fix, found by a ponytail audit.
 
-## Must fix
-
-- [ ] **n8n encryption key only on the PVC**
-      (`applications/n8n/base/deployment.yaml`). Copy the key from
-      `/home/node/.n8n/config` into Bitwarden and load it as
-      `N8N_ENCRYPTION_KEY` via an ExternalSecret.
-
 ## Should fix
 
 - [ ] **Pelican OIDC redirect mismatch** (`infrastructure/dex/config.yaml`).
