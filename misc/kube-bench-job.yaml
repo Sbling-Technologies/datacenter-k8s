@@ -26,7 +26,7 @@ spec:
           effect: NoSchedule
       containers:
         - name: kube-bench
-          image: docker.io/aquasec/kube-bench:latest@sha256:75506f222d1eb6ce2a751a5533bdc0a3b54c898e2e49e7751d0ee22cfb862679
+          image: docker.io/aquasec/kube-bench:latest@sha256:6ec44f70a156bc2b622a421c6848b280bfd514fd28ae198d8e78ea1c943984ea
           command: ["kube-bench", "run", "--benchmark", "k3s-cis-1.7"]
           volumeMounts:
             - name: var-lib-cni
