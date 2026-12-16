@@ -41,7 +41,8 @@ prometheus:
     replicas: 2
     enableFeatures:
       - exemplar-storage
-    retentionSize: 40GiB
+    # We have ~10GiB/day of TSDB churn (over the 30GiB limit) and need to keep the total under 90% of the PVC size.
+    retentionSize: 30GiB
     storageSpec:
       volumeClaimTemplate:
         spec:
