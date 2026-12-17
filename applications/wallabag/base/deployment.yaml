@@ -5,8 +5,7 @@ metadata:
   labels:
     app: wallabag
 spec:
-  # Scaled down while the database moves to wallabag-postgres (see docs/postgresql.md)
-  replicas: 0
+  replicas: 1
   selector:
     matchLabels:
       app: wallabag
@@ -23,12 +22,12 @@ spec:
             - name: SYMFONY__ENV__DATABASE_USER
               valueFrom:
                 secretKeyRef:
-                  name: wallabag-db-user
+                  name: wallabag-postgres-user
                   key: username
             - name: SYMFONY__ENV__DATABASE_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: wallabag-db-user
+                  name: wallabag-postgres-user
                   key: password
           envFrom:
             - configMapRef:
@@ -44,12 +43,12 @@ spec:
             - name: SYMFONY__ENV__DATABASE_USER
               valueFrom:
                 secretKeyRef:
-                  name: wallabag-db-user
+                  name: wallabag-postgres-user
                   key: username
             - name: SYMFONY__ENV__DATABASE_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: wallabag-db-user
+                  name: wallabag-postgres-user
                   key: password
           envFrom:
             - configMapRef:

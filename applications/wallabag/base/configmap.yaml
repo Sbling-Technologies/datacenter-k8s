@@ -4,6 +4,6 @@ metadata:
   name: wallabag-config
 data:
   SYMFONY__ENV__DATABASE_DRIVER: pdo_pgsql
-  SYMFONY__ENV__DATABASE_HOST: wallabag-db-rw
+  SYMFONY__ENV__DATABASE_HOST: wallabag-postgres-rw
   SYMFONY__ENV__DATABASE_PORT: "5432"
   SYMFONY__ENV__DATABASE_NAME: wallabag
