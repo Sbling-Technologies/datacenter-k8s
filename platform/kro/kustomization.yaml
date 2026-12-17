@@ -11,7 +11,7 @@ helmCharts:
     valuesInline:
       config:
         featureGates:
-          # kro.run/deletion-policy annotation, used by the postgresql RGD (alpha in v0.10.0)
+          # Lets the postgresql RGD use the kro.run/deletion-policy annotation (still alpha in v0.10.0)
           DeletionPolicy: true
 
 resources:

@@ -53,8 +53,10 @@ kro-schemas:
     rm -rf "$schemas_dir"
     grep -rlx --include='*.yaml' --exclude-dir=charts 'kind: ResourceGraphDefinition' "{{ justfile_directory() }}" | while read -r rgd; do
         group=$(yq '.spec.schema.group // "kro.run"' "$rgd")
-        # FIXME: the kro CLI links kro v0.9.4, which rejects kro.run/deletion-policy; templates do not shape the CRD, so drop it. Remove once the CLI links >= v0.10.0.
-        # Fixed on kro main (unreleased): https://github.com/kubernetes-sigs/kro/pull/1542; then pass --feature-gates DeletionPolicy=true (kro#1494, kro#1496).
+        # FIXME: the kro CLI is still built against kro v0.9.4, which rejects the kro.run/deletion-policy annotation.
+        # Templates don't affect the generated CRD, so we strip the annotation first. This is fixed on kro main but not
+        # released yet (https://github.com/kubernetes-sigs/kro/pull/1542); once it is, drop this and pass
+        # --feature-gates DeletionPolicy=true instead (kro#1494, kro#1496).
         yq 'del(.spec.resources[].template.metadata.annotations["kro.run/deletion-policy"])' "$rgd" > "$tmp/rgd.yaml"
         # The CLI leaves the CRD envelope and group to the controller; fill them in so openapi2jsonschema accepts it.
         kro generate crd --format json --file "$tmp/rgd.yaml" \

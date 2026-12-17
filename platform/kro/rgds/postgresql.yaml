@@ -20,14 +20,15 @@ spec:
         secretKey: string | required=true
         remoteKey: string | required=true
     spec:
-      # Bump to restore: the Cluster `<name>-g<generation>` is recreated from the backups of the previous generation,
-      # the old one is left running (unmanaged) as a fallback. See docs/postgresql.md.
+      # Bump this to restore: a new Cluster `<name>-g<generation>` is created from the previous generation's backups,
+      # and kro orphans the old one, which keeps running as a fallback. See docs/postgresql.md.
       generation: integer | default=0 minimum=0
       restore:
-        # Point-in-time recovery target of a generation > 0, RFC 3339 (CNPG recoveryTarget.targetTime). Unset: end of the WAL archive.
+        # When restoring (generation > 0), recover up to this RFC 3339 timestamp (CNPG recoveryTarget.targetTime).
+        # Leave it unset to replay the whole WAL archive.
         targetTime: string
       postgresql:
-        # Postgres parameters, merged over the defaults (archive_timeout=1h). Values must be strings.
+        # Extra Postgres parameters, merged over our defaults (archive_timeout=1h). Values must be strings.
         parameters: object
       instances: integer | required=true minimum=1
       imageName: string | required=true
@@ -43,8 +44,8 @@ spec:
       backup:
         enabled: boolean | default=false
         schedule: string
-        # spec of the `<name>-backup` barmancloud.cnpg.io ObjectStore, merged over cost-saving defaults.
-        # Created even with backups disabled: required to restore a generation > 0.
+        # Spec of the `<name>-backup` barmancloud.cnpg.io ObjectStore, deep-merged over some defaults that keep costs down.
+        # The ObjectStore is created even when backups are disabled, since restoring a new generation needs it.
         # Reference credentials as the `<name>-backup-creds` secret.
         objectStore: object
         # Bitwarden keys copied into the `<name>-backup-creds` secret.
@@ -53,9 +54,9 @@ spec:
         egress:
           ports: "[]Port"
           fqdns: "[]FQDN"
-      # Cluster spec.bootstrap of generation 0, only read when the Cluster is created. Reference the owner secret as `<name>-user`.
-      # Generations > 0 recover from the backups instead, taking database, owner and secret from `initdb` or `pg_basebackup`
-      # here: set them there, otherwise CNPG falls back to the `app` database and owner.
+      # Cluster spec.bootstrap for generation 0, only read when the Cluster is created. Reference the owner secret as `<name>-user`.
+      # Later generations restore from backups instead, but still take the database, owner and secret from `initdb` or
+      # `pg_basebackup` here. Set them, or CNPG will fall back to an `app` database and owner.
       bootstrap: object | required=true
       # Cluster spec.externalClusters, e.g. the source of a recovery or pg_basebackup bootstrap.
       externalClusters: "[]object"
@@ -94,8 +95,9 @@ spec:
               remoteRef:
                 key: ${schema.spec.credentialsKey}/password
 
-    # One Cluster per generation. No ownerReferences: a Cluster left behind by a generation bump (or by deleting the instance)
-    # is released by kro (deletion-policy) and must not be garbage-collected; delete it by hand.
+    # One Cluster per generation. When the generation changes (or the instance is deleted), kro orphans the old Cluster
+    # instead of pruning it (deletion-policy). It has no ownerReferences on purpose, so it isn't garbage-collected
+    # either: old Clusters stay around until someone deletes them by hand.
     - id: cluster
       readyWhen:
         - ${cluster.status.?readyInstances.orValue(0) == cluster.spec.instances}
@@ -144,8 +146,8 @@ spec:
             storageClass: ${schema.spec.storage.storageClass}
             size: ${schema.spec.storage.size}
 
-    # Stable entry points mirroring CNPG's own services, following the current generation. Apps use these.
-    # Referencing the cluster makes kro wait for the new generation to be ready before switching them over.
+    # Stable services that apps connect to. They mirror CNPG's own services and follow the current generation.
+    # Because they reference the cluster, kro only switches them to a new generation once it's ready.
     - id: rwService
       template:
         apiVersion: v1
@@ -206,7 +208,7 @@ spec:
           annotations: *annotations
         spec:
           description: Allow the traffic a CNPG cluster needs to run
-          # Every generation, so a released one keeps working as a fallback.
+          # Matches every generation, so an old one still works if we need to fall back to it.
           endpointSelector:
             matchLabels: *dbLabels
           ingress:
@@ -306,7 +308,7 @@ spec:
           namespace: ${schema.metadata.namespace}
           ownerReferences: *ownerReferences
           annotations: *annotations
-        # deepMerge: the instance's spec wins, nested defaults survive.
+        # deepMerge lets the instance override any default while keeping the nested defaults it doesn't set.
         spec: >-
           ${{"instanceSidecarConfiguration": {"retentionPolicyIntervalSeconds": 86400},
              "configuration": {"wal": {"compression": "zstd"}, "data": {"compression": "gzip"}}}
@@ -335,7 +337,7 @@ spec:
         apiVersion: postgresql.cnpg.io/v1
         kind: ScheduledBackup
         metadata:
-          # spec.cluster is immutable: one ScheduledBackup per generation, the previous one is pruned.
+          # spec.cluster is immutable, so each generation gets its own ScheduledBackup and kro prunes the previous one.
           name: ${cluster.metadata.name}-backup
           namespace: ${schema.metadata.namespace}
           ownerReferences: *ownerReferences
