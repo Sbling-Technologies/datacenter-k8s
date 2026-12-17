@@ -1,12 +1,12 @@
 apiVersion: kro.run/v1alpha1
 kind: ResourceGraphDefinition
 metadata:
-  name: postgres-db
+  name: postgresql
 spec:
   schema:
-    group: lbevi.com
+    group: db.lbevi.com
     apiVersion: v1alpha1
-    kind: PostgresDB
+    kind: PostgreSQL
     scope: Namespaced
     types:
       Port:
@@ -21,7 +21,7 @@ spec:
         remoteKey: string | required=true
     spec:
       # Bump to restore: the Cluster `<name>-g<generation>` is recreated from the backups of the previous generation,
-      # the old one is left running (unmanaged) as a fallback. See docs/postgres-db.md.
+      # the old one is left running (unmanaged) as a fallback. See docs/postgresql.md.
       generation: integer | default=0 minimum=0
       restore:
         # Point-in-time recovery target of a generation > 0, RFC 3339 (CNPG recoveryTarget.targetTime). Unset: end of the WAL archive.
@@ -113,7 +113,7 @@ spec:
           imageName: ${schema.spec.imageName}
           inheritedMetadata:
             labels: &dbLabels
-              lbevi.com/postgresdb: ${schema.metadata.name}
+              db.lbevi.com/postgresql: ${schema.metadata.name}
           postgresql:
             parameters: >-
               ${{"archive_timeout": "1h"}.deepMerge(schema.spec.?postgresql.?parameters.orValue(dyn({})))}
@@ -272,7 +272,7 @@ spec:
         spec:
           selector:
             matchLabels:
-              lbevi.com/postgresdb: ${schema.metadata.name}
+              db.lbevi.com/postgresql: ${schema.metadata.name}
               cnpg.io/podRole: instance
           podMetricsEndpoints:
             - port: metrics
