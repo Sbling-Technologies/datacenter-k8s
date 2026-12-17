@@ -17,15 +17,18 @@
       ],
       "properties": {
         "fqdns": {
+          "description": "fqdns are the destination domain names allowed. When empty, any public IPv4 destination is allowed: private (RFC 1918), shared (RFC 6598), loopback, link-local, benchmarking, multicast and reserved ranges stay blocked.",
           "type": "array",
           "default": [],
           "items": {
             "type": "object",
             "properties": {
               "matchName": {
+                "description": "matchName is a fully qualified domain name, matched exactly. Exactly one of matchName and matchPattern must be set.",
                 "type": "string"
               },
               "matchPattern": {
+                "description": "matchPattern is a domain name pattern with the wildcards of Cilium toFQDNs.matchPattern, e.g. *.example.com. Exactly one of matchName and matchPattern must be set.",
                 "type": "string"
               }
             },
@@ -33,6 +36,7 @@
           }
         },
         "podSelector": {
+          "description": "podSelector selects the pods of the namespace the policy applies to. When empty, it applies to all pods of the namespace.",
           "type": "object",
           "default": {},
           "additionalProperties": {
@@ -40,6 +44,7 @@
           }
         },
         "ports": {
+          "description": "ports are the destination ports allowed. At least one is required.",
           "type": "array",
           "minItems": 1,
           "items": {
@@ -49,15 +54,18 @@
             ],
             "properties": {
               "endPort": {
+                "description": "endPort is the last port of the range starting at port. When unset, only port is allowed.",
                 "type": "integer",
                 "maximum": 65535,
                 "minimum": 1
               },
               "port": {
+                "description": "port is the destination port number, or the first port of a range when endPort is set.",
                 "type": "string",
                 "pattern": "^[0-9]+$"
               },
               "protocol": {
+                "description": "protocol is the L4 protocol of the ports. Must be TCP or UDP. Defaults to TCP.",
                 "type": "string",
                 "default": "TCP",
                 "enum": [

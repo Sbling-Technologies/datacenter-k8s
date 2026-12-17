@@ -12,16 +12,37 @@ spec:
     scope: Namespaced
     types:
       Port:
-        port: string | required=true pattern="^[0-9]+$"
-        endPort: integer | minimum=1 maximum=65535
-        protocol: string | enum="TCP,UDP" default="TCP"
+        port: >-
+          string | required=true pattern="^[0-9]+$"
+          description="port is the destination port number, or the first port of a range when endPort is set."
+        endPort: >-
+          integer | minimum=1 maximum=65535
+          description="endPort is the last port of the range starting at port. When unset, only port is allowed."
+        protocol: >-
+          string | enum="TCP,UDP" default="TCP"
+          description="protocol is the L4 protocol of the ports. Must be TCP or UDP. Defaults to TCP."
       FQDN:
-        matchName: string
-        matchPattern: string
+        matchName: >-
+          string |
+          description="matchName is a fully qualified domain name, matched exactly. Exactly one of matchName and
+          matchPattern must be set."
+        matchPattern: >-
+          string |
+          description="matchPattern is a domain name pattern with the wildcards of Cilium toFQDNs.matchPattern,
+          e.g. *.example.com. Exactly one of matchName and matchPattern must be set."
     spec:
-      podSelector: "map[string]string | default={}"
-      ports: "[]Port | required=true minItems=1"
-      fqdns: "[]FQDN | default=[]"
+      podSelector: >-
+        map[string]string | default={}
+        description="podSelector selects the pods of the namespace the policy applies to. When empty, it applies
+        to all pods of the namespace."
+      ports: >-
+        []Port | required=true minItems=1
+        description="ports are the destination ports allowed. At least one is required."
+      fqdns: >-
+        []FQDN | default=[]
+        description="fqdns are the destination domain names allowed. When empty, any public IPv4 destination is
+        allowed: private (RFC 1918), shared (RFC 6598), loopback, link-local, benchmarking, multicast and reserved
+        ranges stay blocked."
 
   resources:
     - id: fqdnEgress
