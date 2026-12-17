@@ -1,0 +1,425 @@
+apiVersion: kro.run/v1alpha1
+kind: ResourceGraphDefinition
+metadata:
+  name: postgresql
+spec:
+  schema:
+    group: db.lbevi.com
+    apiVersion: v1alpha1
+    kind: PostgreSQL
+    scope: Namespaced
+    types:
+      SecretData:
+        secretKey: >-
+          string | required=true
+          description="secretKey is the key of the value in the <name>-backup-creds Secret."
+        remoteKey: >-
+          string | required=true
+          description="remoteKey is the Bitwarden Secrets Manager key the value is read from."
+      Restore:
+        targetTime: >-
+          string |
+          description="targetTime is the point in time, in RFC 3339 format, up to which a new generation replays
+          the WAL archive of the previous one (CNPG recoveryTarget.targetTime). Only read when the Cluster of a
+          generation greater than 0 is created. When unset, the whole archive is replayed."
+      PostgresConfig:
+        parameters: >-
+          object |
+          description="parameters are Postgres configuration parameters, values must be strings.
+          Fields: kubectl explain cluster.spec.postgresql.parameters --api-version=postgresql.cnpg.io/v1"
+      Storage:
+        size: >-
+          string | default="2Gi"
+          description="size is the size of the PersistentVolumeClaim of each instance. Defaults to 2Gi."
+        storageClass: >-
+          string | default="longhorn-single-replica-retain"
+          description="storageClass is the StorageClass of the PersistentVolumeClaims. Defaults to
+          longhorn-single-replica-retain."
+      Monitoring:
+        enabled: >-
+          boolean | default=true
+          description="enabled specifies whether a PodMonitor scrapes the metrics of the instances. Defaults to
+          true."
+      Egress:
+        ports: >-
+          []object |
+          description="ports are the destination ports of the object store, passed to the InternetEgressPolicy.
+          Defaults to the port of objectStore.configuration.endpointURL, or 443 (80 for http) when it has none.
+          Fields: kubectl explain internetegresspolicy.spec.ports --api-version=lbevi.com/v1alpha1"
+        fqdns: >-
+          []object |
+          description="fqdns are the domain names of the object store, passed to the InternetEgressPolicy. Defaults
+          to the host of objectStore.configuration.endpointURL, the only host barman reaches since it sends
+          path-style requests to custom endpoints. When empty, any public IPv4 destination is allowed on ports.
+          Fields: kubectl explain internetegresspolicy.spec.fqdns --api-version=lbevi.com/v1alpha1"
+      Backup:
+        enabled: >-
+          boolean | default=false
+          description="enabled specifies whether the current generation archives its WAL and takes scheduled base
+          backups into the object store. Defaults to false."
+        schedule: >-
+          string |
+          description="schedule is the cron schedule of the base backups, with a leading seconds field. Required
+          when enabled is true."
+        objectStore: >-
+          object |
+          description="objectStore is the spec of the <name>-backup ObjectStore (barmancloud.cnpg.io/v1). The
+          ObjectStore is created even when enabled is false, since restoring a new generation reads from it.
+          Fields: kubectl explain objectstore.spec --api-version=barmancloud.cnpg.io/v1"
+        credentials: >-
+          []SecretData |
+          description="credentials are the Bitwarden Secrets Manager keys copied into the <name>-backup-creds Secret."
+        egress: >-
+          Egress |
+          description="egress describes where the object store is. Traffic to it is allowed through an
+          InternetEgressPolicy, created when egress or objectStore.configuration.endpointURL is set."
+    spec:
+      generation: >-
+        integer | default=0 minimum=0
+        description="generation is the generation of the database, whose Cluster is named <name>-g<generation>.
+        Increasing it creates a new Cluster restored from the backups of the previous generation, which kro
+        releases: it keeps running until deleted by hand. Defaults to 0. More info: docs/postgresql.md"
+      restore: >-
+        Restore |
+        description="restore configures how a new generation is restored."
+      postgresql: >-
+        PostgresConfig |
+        description="postgresql configures the Postgres server."
+      instances: >-
+        integer | required=true minimum=1
+        description="instances is the number of Postgres instances: one primary, the others replicas."
+      imageName: >-
+        string | required=true
+        description="imageName is the PostgreSQL container image, e.g. ghcr.io/cloudnative-pg/postgresql:17.4."
+      storage: >-
+        Storage |
+        description="storage configures the storage of each instance."
+      credentialsKey: >-
+        string | required=true
+        description="credentialsKey is the Bitwarden Secrets Manager key prefix holding <prefix>/username and
+        <prefix>/password of the database owner, synced into the <name>-user Secret."
+      clientSelector: >-
+        map[string]string | default={}
+        description="clientSelector selects the pods of the namespace allowed to connect to the database. When
+        empty, all pods of the namespace are allowed."
+      monitoring: >-
+        Monitoring |
+        description="monitoring configures the Prometheus monitoring of the instances."
+      backup: >-
+        Backup |
+        description="backup configures the backups to a barman-cloud object store, which are also the source of restores."
+      bootstrap: >-
+        object | required=true
+        description="bootstrap is the CNPG Cluster spec.bootstrap of generation 0, only read when the Cluster is
+        created. The owner Secret must be referenced as <name>-user. Later generations are restored from backups
+        instead, but still read database, owner and secret from bootstrap.initdb or bootstrap.pg_basebackup; when
+        unset, CNPG creates an app database and owner.
+        Fields: kubectl explain cluster.spec.bootstrap --api-version=postgresql.cnpg.io/v1"
+      externalClusters: >-
+        []object |
+        description="externalClusters are added to the CNPG Cluster spec.externalClusters, e.g. the source of a
+        pg_basebackup bootstrap.
+        Fields: kubectl explain cluster.spec.externalClusters --api-version=postgresql.cnpg.io/v1"
+      plugins: >-
+        []object |
+        description="plugins are added to the CNPG Cluster spec.plugins.
+        Fields: kubectl explain cluster.spec.plugins --api-version=postgresql.cnpg.io/v1"
+    status:
+      phase: ${cluster.status.?phase}
+      readyInstances: ${cluster.status.?readyInstances}
+
+  resources:
+    - id: credentials
+      template:
+        apiVersion: external-secrets.io/v1
+        kind: ExternalSecret
+        metadata:
+          name: ${schema.metadata.name}-user
+          namespace: ${schema.metadata.namespace}
+          ownerReferences: &ownerReferences
+            - apiVersion: kro.run/v1alpha1
+              kind: ${schema.kind}
+              name: ${schema.metadata.name}
+              uid: ${schema.metadata.uid}
+              blockOwnerDeletion: true
+              controller: false
+          annotations: &annotations
+            argocd.argoproj.io/tracking-id: ${schema.metadata.?annotations["argocd.argoproj.io/tracking-id"]}
+        spec:
+          secretStoreRef:
+            name: bitwarden-secretsmanager
+            kind: ClusterSecretStore
+          data:
+            - secretKey: username
+              remoteRef:
+                key: ${schema.spec.credentialsKey}/username
+            - secretKey: password
+              remoteRef:
+                key: ${schema.spec.credentialsKey}/password
+
+    # One Cluster per generation. When the generation changes (or the instance is deleted), kro orphans the old Cluster
+    # instead of pruning it (deletion-policy). It has no ownerReferences on purpose, so it isn't garbage-collected
+    # either: it needs to be deleted manually.
+    - id: cluster
+      readyWhen:
+        - ${cluster.status.?readyInstances.orValue(0) == cluster.spec.instances}
+      template:
+        apiVersion: postgresql.cnpg.io/v1
+        kind: Cluster
+        metadata:
+          name: ${schema.metadata.name}-g${string(schema.spec.generation)}
+          namespace: ${schema.metadata.namespace}
+          annotations:
+            argocd.argoproj.io/tracking-id: ${schema.metadata.?annotations["argocd.argoproj.io/tracking-id"]}
+            kro.run/deletion-policy: Orphaned
+        spec:
+          instances: ${schema.spec.instances}
+          imageName: ${schema.spec.imageName}
+          inheritedMetadata:
+            labels: &dbLabels
+              db.lbevi.com/postgresql: ${schema.metadata.name}
+          postgresql:
+            parameters: >-
+              ${{"archive_timeout": "1h"}.deepMerge(schema.spec.?postgresql.?parameters.orValue(dyn({})))}
+          bootstrap: >-
+            ${schema.spec.generation == 0
+              ? schema.spec.bootstrap
+              : cel.bind(b, schema.spec.bootstrap.?initdb.orValue(schema.spec.bootstrap.?pg_basebackup.orValue(dyn({}))),
+                  dyn({"recovery": {
+                    "source": "previous-generation",
+                    ?"database": b.?database,
+                    ?"owner": b.?owner,
+                    ?"secret": b.?secret,
+                    ?"recoveryTarget": schema.spec.?restore.?targetTime.optMap(t, {"targetTime": t})}}))}
+          externalClusters: >-
+            ${dyn(schema.spec.generation == 0
+              ? []
+              : [{"name": "previous-generation", "plugin": {"name": "barman-cloud.cloudnative-pg.io", "parameters": {
+                  "barmanObjectName": schema.metadata.name + "-backup",
+                  "serverName": schema.metadata.name + "-g" + string(schema.spec.generation - 1)}}}])
+              + schema.spec.?externalClusters.orValue([])}
+          plugins: >-
+            ${dyn(schema.spec.backup.enabled
+              ? [{"name": "barman-cloud.cloudnative-pg.io", "isWALArchiver": true, "parameters": {
+                  "barmanObjectName": schema.metadata.name + "-backup",
+                  "serverName": schema.metadata.name + "-g" + string(schema.spec.generation)}}]
+              : []) + schema.spec.?plugins.orValue([])}
+          storage:
+            storageClass: ${schema.spec.storage.storageClass}
+            size: ${schema.spec.storage.size}
+
+    # Stable services that apps connect to. They mirror CNPG's own services and follow the current generation.
+    # Because they reference the cluster, kro only switches them to a new generation once it's ready.
+    - id: rwService
+      template:
+        apiVersion: v1
+        kind: Service
+        metadata:
+          name: ${schema.metadata.name}-rw
+          namespace: ${schema.metadata.namespace}
+          ownerReferences: *ownerReferences
+          annotations: *annotations
+        spec:
+          selector:
+            cnpg.io/cluster: ${cluster.metadata.name}
+            cnpg.io/instanceRole: primary
+          ports: &postgresPorts
+            - name: postgres
+              port: 5432
+              targetPort: 5432
+              protocol: TCP
+
+    - id: roService
+      template:
+        apiVersion: v1
+        kind: Service
+        metadata:
+          name: ${schema.metadata.name}-ro
+          namespace: ${schema.metadata.namespace}
+          ownerReferences: *ownerReferences
+          annotations: *annotations
+        spec:
+          selector:
+            cnpg.io/cluster: ${cluster.metadata.name}
+            cnpg.io/instanceRole: replica
+          ports: *postgresPorts
+
+    - id: rService
+      template:
+        apiVersion: v1
+        kind: Service
+        metadata:
+          name: ${schema.metadata.name}-r
+          namespace: ${schema.metadata.namespace}
+          ownerReferences: *ownerReferences
+          annotations: *annotations
+        spec:
+          selector:
+            cnpg.io/cluster: ${cluster.metadata.name}
+            cnpg.io/podRole: instance
+          ports: *postgresPorts
+
+    - id: networkPolicy
+      template:
+        apiVersion: cilium.io/v2
+        kind: CiliumNetworkPolicy
+        metadata:
+          name: allow-cnpg-${schema.metadata.name}
+          namespace: ${schema.metadata.namespace}
+          ownerReferences: *ownerReferences
+          annotations: *annotations
+        spec:
+          description: Allow the traffic a CNPG cluster needs to run
+          # Matches every generation, so an old one still works if we need to fall back to it.
+          endpointSelector:
+            matchLabels: *dbLabels
+          ingress:
+            # Operator status checks and barman-cloud plugin
+            - fromEndpoints:
+                - matchLabels:
+                    io.kubernetes.pod.namespace: platform-cnpg-operator
+            # Replication
+            - fromEndpoints:
+                - matchLabels: *dbLabels
+            - fromEndpoints:
+                - matchLabels: ${schema.spec.clientSelector}
+              toPorts:
+                - ports:
+                    - port: "5432"
+                      protocol: TCP
+            # Metrics collection
+            - fromEndpoints:
+                - matchLabels:
+                    io.kubernetes.pod.namespace: platform-monitoring-prometheus
+                    app.kubernetes.io/name: prometheus
+              toPorts:
+                - ports:
+                    - port: "9187"
+                      protocol: TCP
+          egress:
+            - toEntities:
+                - kube-apiserver
+            - toEndpoints:
+                - matchLabels: *dbLabels
+            # pg_basebackup/replica bootstrap from another CNPG cluster of the namespace
+            - toEndpoints:
+                - matchLabels:
+                    cnpg.io/podRole: instance
+              toPorts:
+                - ports:
+                    - port: "5432"
+                      protocol: TCP
+            # Replicas resolve the -rw service; DNS proxy also feeds the backup FQDN policy
+            - toEndpoints:
+                - matchLabels:
+                    io.kubernetes.pod.namespace: kube-system
+                    k8s-app: kube-dns
+              toPorts:
+                - ports:
+                    - port: "53"
+                      protocol: UDP
+                  rules:
+                    dns:
+                      - matchPattern: "*"
+
+    - id: podMonitor
+      includeWhen:
+        - ${schema.spec.monitoring.enabled}
+      template:
+        apiVersion: monitoring.coreos.com/v1
+        kind: PodMonitor
+        metadata:
+          name: ${schema.metadata.name}
+          namespace: ${schema.metadata.namespace}
+          ownerReferences: *ownerReferences
+          annotations: *annotations
+        spec:
+          selector:
+            matchLabels:
+              db.lbevi.com/postgresql: ${schema.metadata.name}
+              cnpg.io/podRole: instance
+          podMetricsEndpoints:
+            - port: metrics
+
+    - id: backupCredentials
+      includeWhen:
+        - ${has(schema.spec.backup.objectStore) && has(schema.spec.backup.credentials)}
+      template:
+        apiVersion: external-secrets.io/v1
+        kind: ExternalSecret
+        metadata:
+          name: ${schema.metadata.name}-backup-creds
+          namespace: ${schema.metadata.namespace}
+          ownerReferences: *ownerReferences
+          annotations: *annotations
+        spec:
+          secretStoreRef:
+            name: bitwarden-secretsmanager
+            kind: ClusterSecretStore
+          data: >-
+            ${schema.spec.backup.credentials.map(c, {"secretKey": c.secretKey, "remoteRef": {"key": c.remoteKey}})}
+
+    - id: objectStore
+      includeWhen:
+        - ${has(schema.spec.backup.objectStore)}
+      template:
+        apiVersion: barmancloud.cnpg.io/v1
+        kind: ObjectStore
+        metadata:
+          name: ${schema.metadata.name}-backup
+          namespace: ${schema.metadata.namespace}
+          ownerReferences: *ownerReferences
+          annotations: *annotations
+        # deepMerge lets the instance override any default while keeping the nested defaults it doesn't set.
+        spec: >-
+          ${{"instanceSidecarConfiguration": {"retentionPolicyIntervalSeconds": 86400},
+             "configuration": {"wal": {"compression": "zstd"}, "data": {"compression": "gzip"}}}
+            .deepMerge(schema.spec.backup.objectStore)}
+
+    - id: backupEgress
+      includeWhen:
+        - >-
+          ${has(schema.spec.backup.objectStore)
+            && (has(schema.spec.backup.egress) || schema.spec.backup.objectStore.?configuration.?endpointURL.hasValue())}
+      template:
+        apiVersion: lbevi.com/v1alpha1
+        kind: InternetEgressPolicy
+        metadata:
+          name: cnpg-backup-${schema.metadata.name}
+          namespace: ${schema.metadata.namespace}
+          ownerReferences: *ownerReferences
+          annotations: *annotations
+        spec:
+          podSelector: *dbLabels
+          # Unset ports and fqdns are derived from the endpointURL.
+          ports: >-
+            ${cel.bind(p, schema.spec.backup.?egress.?ports, p.hasValue() ? dyn(p.value()) : dyn([{"port":
+              cel.bind(e, schema.spec.backup.objectStore.?configuration.?endpointURL, !e.hasValue() ? "443" :
+                cel.bind(u, url(string(e.value())),
+                  u.getPort() != "" ? u.getPort() : u.getScheme() == "http" ? "80" : "443"))}]))}
+          fqdns: >-
+            ${cel.bind(f, schema.spec.backup.?egress.?fqdns, f.hasValue() ? dyn(f.value()) :
+              cel.bind(e, schema.spec.backup.objectStore.?configuration.?endpointURL, !e.hasValue() ? dyn([]) :
+                dyn([{"matchName": url(string(e.value())).getHostname()}])))}
+
+    - id: scheduledBackup
+      includeWhen:
+        - ${schema.spec.backup.enabled}
+      template:
+        apiVersion: postgresql.cnpg.io/v1
+        kind: ScheduledBackup
+        metadata:
+          # spec.cluster is immutable, so each generation gets its own ScheduledBackup and kro prunes the previous one.
+          name: ${cluster.metadata.name}-backup
+          namespace: ${schema.metadata.namespace}
+          ownerReferences: *ownerReferences
+          annotations: *annotations
+        spec:
+          cluster:
+            name: ${cluster.metadata.name}
+          method: plugin
+          pluginConfiguration:
+            name: barman-cloud.cloudnative-pg.io
+          immediate: true
+          # See: https://cloudnative-pg.io/docs/devel/backup/#cron-schedule
+          schedule: ${schema.spec.backup.schedule}

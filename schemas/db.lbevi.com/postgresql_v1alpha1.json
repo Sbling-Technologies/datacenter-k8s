@@ -1,0 +1,239 @@
+{
+  "type": "object",
+  "properties": {
+    "apiVersion": {
+      "type": "string"
+    },
+    "kind": {
+      "type": "string"
+    },
+    "metadata": {
+      "type": "object"
+    },
+    "spec": {
+      "type": "object",
+      "required": [
+        "bootstrap",
+        "credentialsKey",
+        "imageName",
+        "instances"
+      ],
+      "properties": {
+        "backup": {
+          "description": "backup configures the backups to a barman-cloud object store, which are also the source of restores.",
+          "type": "object",
+          "default": {},
+          "properties": {
+            "credentials": {
+              "description": "credentials are the Bitwarden Secrets Manager keys copied into the <name>-backup-creds Secret.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "remoteKey",
+                  "secretKey"
+                ],
+                "properties": {
+                  "remoteKey": {
+                    "description": "remoteKey is the Bitwarden Secrets Manager key the value is read from.",
+                    "type": "string"
+                  },
+                  "secretKey": {
+                    "description": "secretKey is the key of the value in the <name>-backup-creds Secret.",
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "egress": {
+              "description": "egress describes where the object store is. Traffic to it is allowed through an InternetEgressPolicy, created when egress or objectStore.configuration.endpointURL is set.",
+              "type": "object",
+              "properties": {
+                "fqdns": {
+                  "description": "fqdns are the domain names of the object store, passed to the InternetEgressPolicy. Defaults to the host of objectStore.configuration.endpointURL, the only host barman reaches since it sends path-style requests to custom endpoints. When empty, any public IPv4 destination is allowed on ports. Fields: kubectl explain internetegresspolicy.spec.fqdns --api-version=lbevi.com/v1alpha1",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "x-kubernetes-preserve-unknown-fields": true
+                  }
+                },
+                "ports": {
+                  "description": "ports are the destination ports of the object store, passed to the InternetEgressPolicy. Defaults to the port of objectStore.configuration.endpointURL, or 443 (80 for http) when it has none. Fields: kubectl explain internetegresspolicy.spec.ports --api-version=lbevi.com/v1alpha1",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "x-kubernetes-preserve-unknown-fields": true
+                  }
+                }
+              },
+              "additionalProperties": false
+            },
+            "enabled": {
+              "description": "enabled specifies whether the current generation archives its WAL and takes scheduled base backups into the object store. Defaults to false.",
+              "type": "boolean",
+              "default": false
+            },
+            "objectStore": {
+              "description": "objectStore is the spec of the <name>-backup ObjectStore (barmancloud.cnpg.io/v1). The ObjectStore is created even when enabled is false, since restoring a new generation reads from it. Fields: kubectl explain objectstore.spec --api-version=barmancloud.cnpg.io/v1",
+              "type": "object",
+              "x-kubernetes-preserve-unknown-fields": true
+            },
+            "schedule": {
+              "description": "schedule is the cron schedule of the base backups, with a leading seconds field. Required when enabled is true.",
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "bootstrap": {
+          "description": "bootstrap is the CNPG Cluster spec.bootstrap of generation 0, only read when the Cluster is created. The owner Secret must be referenced as <name>-user. Later generations are restored from backups instead, but still read database, owner and secret from bootstrap.initdb or bootstrap.pg_basebackup; when unset, CNPG creates an app database and owner. Fields: kubectl explain cluster.spec.bootstrap --api-version=postgresql.cnpg.io/v1",
+          "type": "object",
+          "x-kubernetes-preserve-unknown-fields": true
+        },
+        "clientSelector": {
+          "description": "clientSelector selects the pods of the namespace allowed to connect to the database. When empty, all pods of the namespace are allowed.",
+          "type": "object",
+          "default": {},
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "credentialsKey": {
+          "description": "credentialsKey is the Bitwarden Secrets Manager key prefix holding <prefix>/username and <prefix>/password of the database owner, synced into the <name>-user Secret.",
+          "type": "string"
+        },
+        "externalClusters": {
+          "description": "externalClusters are added to the CNPG Cluster spec.externalClusters, e.g. the source of a pg_basebackup bootstrap. Fields: kubectl explain cluster.spec.externalClusters --api-version=postgresql.cnpg.io/v1",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "x-kubernetes-preserve-unknown-fields": true
+          }
+        },
+        "generation": {
+          "description": "generation is the generation of the database, whose Cluster is named <name>-g<generation>. Increasing it creates a new Cluster restored from the backups of the previous generation, which kro releases: it keeps running until deleted by hand. Defaults to 0. More info: docs/postgresql.md",
+          "type": "integer",
+          "default": 0,
+          "minimum": 0
+        },
+        "imageName": {
+          "description": "imageName is the PostgreSQL container image, e.g. ghcr.io/cloudnative-pg/postgresql:17.4.",
+          "type": "string"
+        },
+        "instances": {
+          "description": "instances is the number of Postgres instances: one primary, the others replicas.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "monitoring": {
+          "description": "monitoring configures the Prometheus monitoring of the instances.",
+          "type": "object",
+          "default": {},
+          "properties": {
+            "enabled": {
+              "description": "enabled specifies whether a PodMonitor scrapes the metrics of the instances. Defaults to true.",
+              "type": "boolean",
+              "default": true
+            }
+          },
+          "additionalProperties": false
+        },
+        "plugins": {
+          "description": "plugins are added to the CNPG Cluster spec.plugins. Fields: kubectl explain cluster.spec.plugins --api-version=postgresql.cnpg.io/v1",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "x-kubernetes-preserve-unknown-fields": true
+          }
+        },
+        "postgresql": {
+          "description": "postgresql configures the Postgres server.",
+          "type": "object",
+          "properties": {
+            "parameters": {
+              "description": "parameters are Postgres configuration parameters, values must be strings. Fields: kubectl explain cluster.spec.postgresql.parameters --api-version=postgresql.cnpg.io/v1",
+              "type": "object",
+              "x-kubernetes-preserve-unknown-fields": true
+            }
+          },
+          "additionalProperties": false
+        },
+        "restore": {
+          "description": "restore configures how a new generation is restored.",
+          "type": "object",
+          "properties": {
+            "targetTime": {
+              "description": "targetTime is the point in time, in RFC 3339 format, up to which a new generation replays the WAL archive of the previous one (CNPG recoveryTarget.targetTime). Only read when the Cluster of a generation greater than 0 is created. When unset, the whole archive is replayed.",
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "storage": {
+          "description": "storage configures the storage of each instance.",
+          "type": "object",
+          "default": {},
+          "properties": {
+            "size": {
+              "description": "size is the size of the PersistentVolumeClaim of each instance. Defaults to 2Gi.",
+              "type": "string",
+              "default": "2Gi"
+            },
+            "storageClass": {
+              "description": "storageClass is the StorageClass of the PersistentVolumeClaims. Defaults to longhorn-single-replica-retain.",
+              "type": "string",
+              "default": "longhorn-single-replica-retain"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "status": {
+      "type": "object",
+      "properties": {
+        "conditions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "lastTransitionTime": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              },
+              "observedGeneration": {
+                "type": "integer"
+              },
+              "reason": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "phase": {
+          "description": "unknown CEL type: optional_type(string)",
+          "x-kubernetes-preserve-unknown-fields": true
+        },
+        "readyInstances": {
+          "description": "unknown CEL type: optional_type(int)",
+          "x-kubernetes-preserve-unknown-fields": true
+        },
+        "state": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}
