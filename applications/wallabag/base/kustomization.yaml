@@ -6,4 +6,5 @@ resources:
   - database.yaml
   - deployment.yaml
   - namespace.yaml
+  - postgres.yaml
   - service.yaml

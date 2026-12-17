@@ -1,0 +1,57 @@
+apiVersion: db.lbevi.com/v1alpha1
+kind: PostgreSQL
+metadata:
+  name: wallabag-postgres
+spec:
+  generation: 0
+  instances: 2
+  imageName: ghcr.io/cloudnative-pg/postgresql:17.4
+  storage:
+    size: 5Gi
+  credentialsKey: wallabag/db-credentials
+  clientSelector:
+    app: wallabag
+  backup:
+    enabled: true
+    schedule: "0 0 0 * * *" # daily at 00:00
+    objectStore:
+      retentionPolicy: 14d
+      configuration:
+        destinationPath: s3://kube-prod.sbling.net/cnpg/prod-wallabag
+        endpointURL: https://s3.eu-central-003.backblazeb2.com
+        s3Credentials:
+          accessKeyId:
+            name: wallabag-postgres-backup-creds
+            key: ACCESS_KEY_ID
+          secretAccessKey:
+            name: wallabag-postgres-backup-creds
+            key: ACCESS_SECRET_KEY
+    credentials:
+      - secretKey: ACCESS_KEY_ID
+        remoteKey: cnpg/backups/b2-key-id
+      - secretKey: ACCESS_SECRET_KEY
+        remoteKey: cnpg/backups/b2-application-key
+  # Copies the data over from the old wallabag-db Cluster (see docs/postgresql.md)
+  bootstrap:
+    pg_basebackup:
+      source: wallabag-db
+      database: wallabag
+      owner: wallabag
+      secret:
+        name: wallabag-postgres-user
+  externalClusters:
+    - name: wallabag-db
+      connectionParameters:
+        host: wallabag-db-rw
+        user: streaming_replica
+        dbname: postgres
+        sslmode: verify-full
+      sslKey:
+        name: wallabag-db-replication
+        key: tls.key
+      sslCert:
+        name: wallabag-db-replication
+        key: tls.crt
+      sslRootCert:
+        name: wallabag-db-ca
+        key: ca.crt

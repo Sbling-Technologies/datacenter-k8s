@@ -5,7 +5,8 @@ metadata:
   labels:
     app: wallabag
 spec:
-  replicas: 1
+  # Scaled down while the database moves to wallabag-postgres (see docs/postgresql.md)
+  replicas: 0
   selector:
     matchLabels:
       app: wallabag
