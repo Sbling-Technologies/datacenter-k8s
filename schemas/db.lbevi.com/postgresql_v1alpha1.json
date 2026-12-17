@@ -47,11 +47,11 @@
               }
             },
             "egress": {
-              "description": "egress describes where the object store is. Traffic to it is allowed through an InternetEgressPolicy.",
+              "description": "egress describes where the object store is. Traffic to it is allowed through an InternetEgressPolicy, created when egress or objectStore.configuration.endpointURL is set.",
               "type": "object",
               "properties": {
                 "fqdns": {
-                  "description": "fqdns are the domain names of the object store, passed to the InternetEgressPolicy. When empty, any public IPv4 destination is allowed on ports. Fields: kubectl explain internetegresspolicy.spec.fqdns --api-version=lbevi.com/v1alpha1",
+                  "description": "fqdns are the domain names of the object store, passed to the InternetEgressPolicy. Defaults to the host of objectStore.configuration.endpointURL, the only host barman reaches since it sends path-style requests to custom endpoints. When empty, any public IPv4 destination is allowed on ports. Fields: kubectl explain internetegresspolicy.spec.fqdns --api-version=lbevi.com/v1alpha1",
                   "type": "array",
                   "items": {
                     "type": "object",
@@ -59,7 +59,7 @@
                   }
                 },
                 "ports": {
-                  "description": "ports are the destination ports of the object store, passed to the InternetEgressPolicy. Fields: kubectl explain internetegresspolicy.spec.ports --api-version=lbevi.com/v1alpha1",
+                  "description": "ports are the destination ports of the object store, passed to the InternetEgressPolicy. Defaults to the port of objectStore.configuration.endpointURL, or 443 (80 for http) when it has none. Fields: kubectl explain internetegresspolicy.spec.ports --api-version=lbevi.com/v1alpha1",
                   "type": "array",
                   "items": {
                     "type": "object",

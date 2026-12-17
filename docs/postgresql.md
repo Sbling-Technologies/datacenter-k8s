@@ -42,7 +42,10 @@ Then:
    ```
 
    Once generation N+1 has taken its own base backup, you can also remove the
-   `<name>-g<N>/` prefix from the bucket (`destinationPath`).
+   `<name>-g<N>/` prefix from the bucket (`destinationPath`). On a bucket with
+   Object Lock, this and barman's retention only hide the files: their locked
+   versions stay, and are billed, until the lock expires and a lifecycle rule
+   removes them.
 
 `restore.targetTime` is only read when a Cluster is bootstrapped. It doesn't
 affect the running generation, so you can clear it in a later commit.
