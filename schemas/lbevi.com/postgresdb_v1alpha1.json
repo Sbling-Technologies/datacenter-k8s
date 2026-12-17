@@ -13,10 +13,10 @@
     "spec": {
       "type": "object",
       "required": [
-        "instances",
         "bootstrap",
+        "credentialsKey",
         "imageName",
-        "credentialsKey"
+        "instances"
       ],
       "properties": {
         "backup": {
@@ -102,9 +102,6 @@
             },
             "schedule": {
               "type": "string"
-            },
-            "serverName": {
-              "type": "string"
             }
           },
           "additionalProperties": false
@@ -130,6 +127,11 @@
             "x-kubernetes-preserve-unknown-fields": true
           }
         },
+        "generation": {
+          "type": "integer",
+          "default": 0,
+          "minimum": 0
+        },
         "imageName": {
           "type": "string"
         },
@@ -154,6 +156,25 @@
             "type": "object",
             "x-kubernetes-preserve-unknown-fields": true
           }
+        },
+        "postgresql": {
+          "type": "object",
+          "properties": {
+            "parameters": {
+              "type": "object",
+              "x-kubernetes-preserve-unknown-fields": true
+            }
+          },
+          "additionalProperties": false
+        },
+        "restore": {
+          "type": "object",
+          "properties": {
+            "targetTime": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
         },
         "storage": {
           "type": "object",
