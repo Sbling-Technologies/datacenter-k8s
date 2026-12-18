@@ -3,7 +3,6 @@ kind: Kustomization
 
 resources:
   - configmap.yaml
-  - database.yaml
   - deployment.yaml
   - namespace.yaml
   - postgres.yaml

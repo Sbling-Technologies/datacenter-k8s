@@ -31,27 +31,9 @@ spec:
         remoteKey: cnpg/backups/b2-key-id
       - secretKey: ACCESS_SECRET_KEY
         remoteKey: cnpg/backups/b2-application-key
-  # Copies the data over from the old wallabag-db Cluster (see docs/postgresql.md)
   bootstrap:
-    pg_basebackup:
-      source: wallabag-db
+    initdb:
       database: wallabag
       owner: wallabag
       secret:
         name: wallabag-postgres-user
-  externalClusters:
-    - name: wallabag-db
-      connectionParameters:
-        host: wallabag-db-rw
-        user: streaming_replica
-        dbname: postgres
-        sslmode: verify-full
-      sslKey:
-        name: wallabag-db-replication
-        key: tls.key
-      sslCert:
-        name: wallabag-db-replication
-        key: tls.crt
-      sslRootCert:
-        name: wallabag-db-ca
-        key: ca.crt

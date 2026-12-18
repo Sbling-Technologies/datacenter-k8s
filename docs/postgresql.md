@@ -128,14 +128,19 @@ scale it back up.
 
 ### Cleaning up
 
-Remove from git the `<app>-db` Cluster, its ExternalSecret and policies, the
-`externalClusters` entry and the ingress rule you added above. Argo won't
-prune the Cluster because of its `Prune=false,Delete=false` annotation, so
-delete it by hand:
+Remove from git the `<app>-db` Cluster, its ExternalSecret and policies, and
+the ingress rule you added above. In `<app>-postgres`, drop the
+`externalClusters` entry and replace `bootstrap.pg_basebackup` with an
+`initdb` that has the same `database`, `owner` and `secret`. CNPG's webhook
+rejects a `pg_basebackup` whose `source` is missing from `externalClusters`,
+even on a running Cluster. Bootstrap is only read when a Cluster is created,
+so the running generation isn't touched; future restores take the database,
+owner and secret from `initdb`.
+
+Argo won't prune the old Cluster because of its `Prune=false,Delete=false`
+annotation, so delete it by hand, together with its leftover Backup objects:
 
 ```sh
 kubectl -n <ns> delete cluster <app>-db
+kubectl -n <ns> delete backup.postgresql.cnpg.io -l cnpg.io/cluster=<app>-db
 ```
-
-Leave `bootstrap.pg_basebackup` in place. It's only read when a Cluster is
-created, and future restores take the database, owner and secret from it.
