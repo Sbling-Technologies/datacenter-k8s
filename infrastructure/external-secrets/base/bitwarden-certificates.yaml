@@ -11,6 +11,7 @@ metadata:
   name: bitwarden-ca-cert
 spec:
   isCA: true
+  duration: 87600h # 10y
   secretName: bitwarden-ca-cert
   subject:
     organizations:

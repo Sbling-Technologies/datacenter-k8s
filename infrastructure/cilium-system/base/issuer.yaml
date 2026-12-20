@@ -13,6 +13,7 @@ metadata:
   namespace: kube-system
 spec:
   isCA: true
+  duration: 87600h # 10y
   secretName: hubble-ca-cert
   commonName: "*.cilium.io"
   dnsNames:

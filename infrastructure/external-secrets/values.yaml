@@ -1,5 +1,8 @@
 bitwarden-sdk-server:
   enabled: true
+  # sdk-server reads its TLS cert only at startup; restart it when cert-manager renews the secret.
+  deploymentAnnotations:
+    reloader.stakater.com/auto: "true"
 
 serviceMonitor:
   enabled: true
