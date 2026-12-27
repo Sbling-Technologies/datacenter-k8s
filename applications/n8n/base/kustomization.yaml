@@ -5,7 +5,7 @@ helmCharts:
   - repo: oci://ghcr.io/n8n-io/n8n-helm-chart
     name: n8n
     releaseName: n8n
-    version: 2.0.0
+    version: 2.1.0
     namespace: prod-n8n
     valuesFile: values.yaml
 
