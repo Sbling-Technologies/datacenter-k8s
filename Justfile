@@ -1,5 +1,5 @@
 # CRDs-catalog has no releases: pin a commit of its main branch, so a broken catalog update fails the Renovate PR bumping it instead of every PR.
-_crds_catalog_ref := "6e41066928e40c53fca051e347546547ec96bb43" # main
+_crds_catalog_ref := "30883252474b5f2f5eba6a187d7bdc40da0678da" # main
 _crds_schema_location := "https://raw.githubusercontent.com/datreeio/CRDs-catalog/" + _crds_catalog_ref + "/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json"
 _k8s_schema_location := "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/master/{{.NormalizedKubernetesVersion}}/{{.ResourceKind}}.json"
 _local_schema_location := justfile_directory() + "/schemas/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json"
