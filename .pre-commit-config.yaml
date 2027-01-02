@@ -35,7 +35,7 @@ repos:
       - id: actionlint
 
   - repo: https://github.com/renovatebot/pre-commit-hooks
-    rev: 47e151e8339032a7ccf64454308158041e5516a7 # frozen: 45.20.1
+    rev: ce56d10015cac7034b3c0d95df6de501c8fd2461 # frozen: 45.61.2
     hooks:
       - id: renovate-config-validator
         args: [--strict]
@@ -51,11 +51,11 @@ repos:
       - id: shellcheck
 
   - repo: https://github.com/DavidAnson/markdownlint-cli2
-    rev: v0.24.2
+    rev: v0.25.0
     hooks:
       - id: markdownlint-cli2
 
   - repo: https://github.com/hadolint/hadolint
-    rev: 362774a60f0f9bec4aabb7c6c367a7c40630ee00 # frozen: v2.16.1
+    rev: 9d75f797d356d495aa12dc0d4d0afc03f418d57b # frozen: v2.20.0
     hooks:
       - id: hadolint-docker
